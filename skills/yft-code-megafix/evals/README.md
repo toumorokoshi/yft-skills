@@ -1,16 +1,19 @@
 # yft-code-megafix Evaluations
 
 Evaluation suite for the `yft-code-megafix` skill, structured according to the
-`/skill-creator` `evals.json` and `grading.json` schemas.
+`/skill-creator` `evals.json` schema and [docs/evals.md](../../../docs/evals.md).
+
+> **Note:** All eval runs execute in a temporary directory outside the repo so experiment artifacts are never committed; only [scorecard.md](scorecard.md) is stored here.
 
 ## Layout
 
 - `evals.json` — Eval definitions (`skill_name`, `evals[].id`, `prompt`, `expected_output`, `files`, `expectations`).
-- `files/` — Input code fixtures copied into a fresh temporary directory for each eval run.
+- `files/` — Input code fixtures copied into a fresh temporary directory outside the repo for each eval run.
   - `files/missing-docstring/math_utils.py` — Single Python file with a function missing a docstring.
 - `graders.py` — Pure programmatic graders (AST-based docstring and syntax checks) plus thin IO wrappers.
-- `run_evals.py` — Copies eval inputs to a temp directory, runs an LLM/agent command against it, grades the outputs, and writes `grading.json`.
+- `run_evals.py` — Copies eval inputs to a temp directory outside the repo, runs an LLM/agent command against it, and grades the outputs.
 - `test_evals.py` — Unit tests for the grading logic and a single end-to-end IO integration test.
+- `scorecard.md` — Summary scorecard of the latest eval run.
 
 ## Usage
 

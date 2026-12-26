@@ -54,29 +54,16 @@ Extract from the user's request:
      - Set `canFix = true` (unless the user explicitly asked for read-only).
 
 2. **Initialize the shared log file**:
-   - Do **not** place the shared file in `/tmp`.
    - Unless `logFile` was explicitly provided, create `<cwd>/.megafix/.gitignore` containing `*` (if not already present) and create `<cwd>/.megafix/findings-<YYYYMMDD-HHMMSS>.md` with a header noting the target, timestamp, and `canFix` mode.
 
-3. **Launch the megafix workflow**:
-   - Call `subagent` once with the bundled workflow script:
-     ```json
-     {
-       "workflow": "/home/yusuke.tsutsumi/.agents/skills/yft-pr-megafix/workflow.js",
-       "async": true,
-       "cwd": "<cwd>",
-       "args": {
-         "target": "<PR ref or local target>",
-         "cwd": "<cwd>",
-         "logFile": "<path to shared findings file>",
-         "canFix": true,
-         "ghHost": "<GitHub Enterprise host, or omit>",
-         "repo": "<owner/repo, or omit>",
-         "focus": "<specific parts noted by user, or omit>",
-         "maxIterations": 12
-       }
-     }
-     ```
-   - End your turn (or do unrelated safe work) and wait for native completion wake; do not `sleep`, poll, or call `bg_wait`.
+3. **Run the sequential megafix loop via `invoke_subagent`**:
+   - Alternate sequentially between `Gemini Helium (Medium)` and `Gemini Neon (Medium)` using `invoke_subagent` (one pass at a time, waiting for each subagent to complete before starting the next; do not `sleep` or poll).
+   - Each pass prompt must include:
+     - `target`, review scope (`PR diff`, `all code in directory`, or `local git diff`), `cwd`, `logFile`, `canFix`, and any `focus` / `ghHost` / `repo`.
+     - Instructions to read `logFile`, follow `/skill:yft-code-review`, apply fixes and run targeted tests if `canFix` is true (committing locally only when inside a git repository), append findings/fixes to `logFile`, and return a structured `MEGAFIX_RESULT` (`issuesFound: true|false`, `fixedCount`).
+     - A 10-minute soft time budget to wrap up, record findings to `logFile`, and exit.
+   - Track consecutive clean passes (`issuesFound: false`). Reset the streak to `0` whenever a pass finds issues or errors/times out.
+   - Stop once **two consecutive passes report no issues found** or when `maxIterations` is reached.
 
 4. **Report all findings**:
    - When the workflow finishes, read `logFile` in full.
